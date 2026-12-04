@@ -1,4 +1,5 @@
 # DS677-Medical-Imaging-Project
 Repository for NJIT DS677 final project.
 # Our group's claim statement:
-"We claim that attention mechanisms can lead to higher precision and recall scores, and will compare it against a baseline model inspired by the original paper's CNN architecture on the NIH DeepLesion dataset."
+"We claim that spatial attention mechanisms can lead to higher accuracy, precision, and recall scores in a neural network, and will compare these results against those of a baseline ResNet-50 model inspired by on extracted lesion and context crops from the NIH DeepLesion dataset."
+
