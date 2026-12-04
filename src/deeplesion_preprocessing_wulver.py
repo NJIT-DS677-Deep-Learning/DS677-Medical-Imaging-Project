@@ -880,6 +880,11 @@ df_filtered = df_master[
     df_master["Height"].between(120, 140)
 ].copy()
 
+# Convert coordinate tuples/lists to strings for Parquet compatibility
+df_filtered["Box_coor"] = df_filtered["Box_coor"].apply(
+    lambda x: str(x) if isinstance(x, (tuple, list)) else x
+)
+
 # Compare original and retained counts
 retention = pd.DataFrame({
     "Original_Count": df_master.groupby("Crop_type").size(),
