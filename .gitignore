@@ -1,0 +1,41 @@
+# Python artifacts
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+dist/
+build/
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# macOS / IDE metadata
+.DS_Store
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Local datasets & generated preprocessing artifacts (never commit raw/processed CT data)
+deep-lesion-data/
+local_data/
+data/
+intermediate_data/
+*.npy
+*.npz
+*.parquet
+
+# Training outputs, model checkpoints & Slurm logs
+outputs/
+checkpoints/
+logs/
+*.pth
+*.pt
+*.ckpt
+*.out
+*.err
