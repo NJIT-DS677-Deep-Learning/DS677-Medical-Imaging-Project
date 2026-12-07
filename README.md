@@ -1,232 +1,235 @@
-# DS677-Medical-Imaging-Project
-Repository for NJIT DS677 final project.
+# DS677 Medical Imaging Project
 
-# Our group's claim statement:
-"We claim that spatial attention mechanisms can lead to higher accuracy, precision, and recall scores in a neural network, and will compare these results against those of a baseline ResNet-50 model inspired by on extracted lesion and context crops from the NIH DeepLesion dataset."
+## Project Overview
 
+This project investigates whether incorporating spatial attention mechanisms into a ResNet-50 architecture can improve binary lesion classification on extracted lesion and context crops from the NIH DeepLesion dataset.
 
-# How to run:
+The project compares two models:
 
-# DeepLesion Project — How to Run
+1. **Baseline ResNet-50:** An ImageNet-pretrained ResNet-50 adapted for binary classification.
+2. **ResNet-50 with Spatial Attention:** The same ResNet-50 architecture with spatial attention modules added after each of its four residual stages.
 
-This README provides instructions for transferring the NIH DeepLesion dataset to NJIT Wulver, preparing the environment, preprocessing the data, training the baseline ResNet50 model, and running the channel-attention experiment.
+The objective is to evaluate whether spatial attention improves the model's ability to identify lesions compared with the baseline architecture.
 
-Replace `YOUR_USERNAME` with your Wulver username and `/LOCAL/PATH/` with the appropriate local directory.
+### Project Claim
 
-## 1. Transfer the Dataset to Wulver
+We claim that spatial attention mechanisms can lead to higher accuracy, precision, and recall scores in a neural network, and will compare these results against a baseline ResNet-50 model on extracted lesion and context crops from the NIH DeepLesion dataset.
 
-The project uses the NIH DeepLesion dataset. Before running preprocessing, transfer `DL_info.csv` and the available `Images_png` directories from your local computer to NJIT Wulver.
+## Dataset
 
-### Connect to Wulver
+The project uses the NIH DeepLesion dataset. Extracted image crops are organized into three splits:
 
-From your local terminal:
+| Split | Number of Images | Purpose |
+|---|---:|---|
+| Training | 6,299 | Model training |
+| Validation | 950 | Model selection |
+| Testing | 1,326 | Final model evaluation |
 
-```bash
-ssh YOUR_USERNAME@wulver.njit.edu
-```
+The images are grayscale and resized to 140 × 140 pixels. Each image is replicated across three channels to accommodate the ImageNet-pretrained ResNet-50 architecture.
 
-### Create the Project Data Directory
+The task is binary classification:
 
-```bash
-mkdir -p /course/2026/fall/ds/677/ikoutis/YOUR_USERNAME/data/deep-lesion-data
-```
+- `0`: No annotated lesion
+- `1`: Lesion present
 
-Exit the SSH session:
+The absence of an annotated lesion in a crop does not necessarily establish that the image contains no other pathology.
 
-```bash
-exit
-```
+## Environment Setup
 
-### Transfer the Metadata File
+Experiments were conducted on the NJIT Wulver HPC cluster using a dedicated Conda environment.
 
-From your local terminal:
-
-```bash
-scp "/LOCAL/PATH/DL_info.csv" \
-YOUR_USERNAME@wulver.njit.edu:/course/2026/fall/ds/677/ikoutis/YOUR_USERNAME/data/deep-lesion-data/
-```
-
-### Transfer the Image Directories
-
-Transfer each available image directory. For example:
+Activate the environment:
 
 ```bash
-scp -r "/LOCAL/PATH/Images_png 02" \
-YOUR_USERNAME@wulver.njit.edu:/course/2026/fall/ds/677/ikoutis/YOUR_USERNAME/data/deep-lesion-data/
-```
-
-Repeat for each image directory that fits within the available storage. The original project used image folders 1–15, totaling approximately 70 GB.
-
-The directory structure should resemble:
-
-```text
-data/
-└── deep-lesion-data/
-    ├── DL_info.csv
-    ├── Images_png_01/
-    ├── Images_png 02/
-    ├── Images_png 03/
-    └── ...
-```
-
-**Note:** Only image directories transferred to Wulver will be available for preprocessing.
-
-## 2. Wulver Environment Setup
-
-Reconnect to Wulver:
-
-```bash
-ssh YOUR_USERNAME@wulver.njit.edu
+module load Miniforge3
+eval "$(conda shell.bash hook)"
+conda activate /course/2026/fall/ds/677/ikoutis/rsb54/envs/ds677
 ```
 
 Navigate to the project directory:
 
 ```bash
-cd /course/2026/fall/ds/677/ikoutis/YOUR_USERNAME
+cd /course/2026/fall/ds/677/ikoutis/rsb54
 ```
 
-Load Miniforge and activate the Conda environment:
+## Model Implementation
+
+### Baseline ResNet-50
+
+The baseline model uses an ImageNet-pretrained ResNet-50. Its final fully connected layer is replaced with a two-class classification head.
+
+### ResNet-50 with Spatial Attention
+
+The attention model uses the same ResNet-50 backbone, with four spatial attention modules inserted after residual stages 1 through 4.
+
+Each spatial attention module:
+1. Calculates average and maximum feature responses across the channel dimension.
+2. Concatenates these two feature maps.
+3. Applies a 7 × 7 convolution followed by a sigmoid activation.
+4. Multiplies the resulting attention map by the original feature map.
+
+Each attention module adds 98 parameters, for a total of 392 additional parameters across the four modules.
+
+This implementation uses spatial attention rather than channel attention.
+
+## Training
+
+Both models were trained using the same dataset splits and preprocessing approach.
+
+Training configuration:
+- Architecture: ResNet-50
+- Pretrained weights: ImageNet
+- Number of epochs: 10
+- Input image size: 140 × 140
+- Classification task: Binary
+- Checkpoint selection: Best validation sensitivity
+
+The training script is:
 
 ```bash
-module load Miniforge3
-
-eval "$(conda shell.bash hook)"
-
-conda activate /course/2026/fall/ds/677/ikoutis/YOUR_USERNAME/envs/ds677
-```
-
-Install the required packages:
-
-```bash
-python -m pip install numpy pandas matplotlib pillow scikit-learn pyarrow torch torchvision
-```
-
-## 3. Run the Preprocessing Pipeline
-
-Transfer the preprocessing script and Slurm submission script from your local computer to Wulver.
-
-```bash
-scp "/LOCAL/PATH/deeplesion_preprocessing_wulver.py" \
-YOUR_USERNAME@wulver.njit.edu:/course/2026/fall/ds/677/ikoutis/YOUR_USERNAME/
-
-scp "/LOCAL/PATH/run_preprocessing.sh" \
-YOUR_USERNAME@wulver.njit.edu:/course/2026/fall/ds/677/ikoutis/YOUR_USERNAME/
-```
-
-Navigate to the project directory and activate the Conda environment if necessary.
-
-Submit the preprocessing job:
-
-```bash
-sbatch run_preprocessing.sh
-```
-
-Record the Slurm Job ID returned by the command.
-
-### Monitor the Preprocessing Job
-
-```bash
-squeue -u YOUR_USERNAME
-```
-
-Check the job after it finishes:
-
-```bash
-sacct -j JOB_ID --format=JobID,JobName,State,Elapsed,ExitCode
-```
-
-A successful job should report `COMPLETED` and exit code `0:0`.
-
-The preprocessing pipeline generates the processed binary classification dataset used for model training.
-
-## 4. Run Baseline ResNet50 Training
-
-The baseline training script is:
-
-```text
 deeplesion_experiment.py
 ```
 
-The Slurm submission script is:
-
-```text
-train_baseline.slurm
-```
-
-Submit the training job:
+The experiment was submitted to Wulver using the Slurm batch scheduler:
 
 ```bash
 sbatch train_baseline.slurm
 ```
 
-Record the Job ID.
+The script trains both architectures and evaluates the saved best checkpoints on the test set.
 
-### Monitor Training
+### Monitoring Wulver Jobs
 
-Check the job status:
-
-```bash
-squeue -u YOUR_USERNAME
-```
-
-View the training output:
+Check jobs that are currently pending or running:
 
 ```bash
-tail -f logs/baseline_JOB_ID.out
+squeue -u $USER
 ```
 
-Check for errors:
+Check the status of a specific job, including completed jobs:
 
 ```bash
-cat logs/baseline_JOB_ID.err
+sacct -j JOB_ID --format=JobID,JobName,State,ExitCode,Elapsed
 ```
 
-The training script runs the pretrained ResNet50 model for 10 epochs and selects the best checkpoint based on validation sensitivity.
-
-### Verify the Training Outputs
-
-After training finishes, verify that the checkpoint and plots were saved:
+For example:
 
 ```bash
-ls -lh checkpoints/
-ls -lh plots/
+sacct -j 1749614 --format=JobID,JobName,State,ExitCode,Elapsed
 ```
 
-Expected checkpoint:
+Monitor a job's output while it is running:
+
+```bash
+tail -f logs/YOUR_OUTPUT_FILENAME.out
+```
+
+Replace `YOUR_OUTPUT_FILENAME.out` with the actual filename specified by the `#SBATCH --output` directive in the Slurm script. Use `Ctrl+C` to stop following the log.
+
+Find the output and error log files:
+
+```bash
+find . -type f \( -name "*.out" -o -name "*.err" -o -name "*.log" \)
+```
+
+Check the contents of a log:
+
+```bash
+cat logs/YOUR_OUTPUT_FILENAME.out
+```
+
+## Model Evaluation
+
+The best validation checkpoints for both architectures were evaluated on the held-out test set.
+
+The following metrics were calculated:
+- **Accuracy:** Overall proportion of correct predictions.
+- **Sensitivity (Recall):** Proportion of actual lesion-positive images correctly identified.
+- **Specificity:** Proportion of actual lesion-negative images correctly identified.
+- **Precision:** Proportion of predicted positive images that actually contain an annotated lesion.
+- **F1 Score:** Harmonic mean of precision and recall.
+- **ROC AUC:** Ability to distinguish between positive and negative classes across classification thresholds.
+
+### Test Results
+
+| Metric | Baseline ResNet-50 | ResNet-50 + Spatial Attention |
+|---|---:|---:|
+| Accuracy | 91.10% | 90.20% |
+| Sensitivity | 91.86% | 93.00% |
+| Specificity | 90.00% | 86.11% |
+| Precision | 93.04% | 90.69% |
+| F1 Score | 92.45% | 91.83% |
+| ROC AUC | 96.34% | 96.87% |
+
+### Confusion Matrices
+
+**Baseline ResNet-50**
+
+| | Predicted Negative | Predicted Positive |
+|---|---:|---:|
+| Actual Negative | 486 | 54 |
+| Actual Positive | 64 | 722 |
+
+**ResNet-50 + Spatial Attention**
+
+| | Predicted Negative | Predicted Positive |
+|---|---:|---:|
+| Actual Negative | 465 | 75 |
+| Actual Positive | 55 | 731 |
+
+## Results and Discussion
+
+The spatial attention model achieved higher sensitivity and ROC AUC than the baseline ResNet-50.
+
+The attention model correctly identified 731 lesion-positive images, compared with 722 for the baseline. It also produced fewer false negatives (55 versus 64), indicating that it missed fewer annotated lesions.
+
+However, this improvement came with a tradeoff. The attention model generated 75 false positives, compared with 54 for the baseline. Consequently, the baseline achieved higher accuracy, specificity, precision, and F1 score.
+
+These results suggest that spatial attention may help the model prioritize lesion-positive predictions, but it did not produce an overall improvement across all evaluation metrics.
+
+The ROC AUC improvement was relatively small, increasing from 96.34% to 96.87%. Further experiments would be needed to determine whether this difference is consistent across multiple training runs.
+
+## Limitations and Future Work
+
+Several limitations should be considered when interpreting these findings:
+
+- **Overfitting:** Training accuracy was substantially higher than validation accuracy, suggesting that both models may be overfitting.
+- **Single experiment:** Results are from one training run per architecture. Additional random seeds would help establish whether the observed differences are consistent.
+- **Dataset size:** The relatively small training set may limit the ability of a large pretrained architecture to generalize.
+- **Annotation limitations:** A negative label indicates that no annotated lesion was identified in the crop, not necessarily that the crop is free of pathology.
+- **Classification scope:** This project evaluates extracted image crops rather than detecting lesions throughout an entire CT scan.
+- **Patient-level independence:** Patient-level separation between the dataset splits should be verified before claiming that the evaluation is free of patient leakage.
+
+Future work could investigate additional attention configurations, threshold selection using validation data, data augmentation, and repeated experiments with different random seeds.
+
+## Repository Structure
+
+The repository is organized to separate implementation, experiment configuration, and generated outputs.
 
 ```text
-checkpoints/
-└── resnet50_baseline_best.pth
+DS677-Medical-Imaging-Project/
+│
+├── deeplesion_experiment.py
+├── train_baseline.slurm
+├── README.md
+│
+├── checkpoints/
+│   ├── resnet50_baseline_best.pth
+│   └── resnet50_attention_best.pth
+│
+├── plots/
+│   ├── training_curves
+│   ├── confusion_matrices
+│   ├── roc_curves
+│   └── metrics_comparison
+│
+├── logs/
+│   ├── Slurm output logs
+│   └── Slurm error logs
+│
+└── experiments/
+    └── wulver/
 ```
 
-Expected plots:
-
-```text
-plots/
-├── baseline_loss.png
-├── baseline_accuracy.png
-├── baseline_sensitivity_specificity.png
-└── baseline_precision_f1.png
-```
-
-## 5. Evaluate the Baseline Model
-
-Run the baseline evaluation script on the saved checkpoint and independent test dataset.
-
-The evaluation should report:
-
-- Accuracy
-- Sensitivity
-- Specificity
-- Precision
-- F1 score
-- Confusion matrix
-
-Use the saved best-validation checkpoint:
-
-```text
-checkpoints/resnet50_baseline_best.pth
-```
-
-The test dataset should remain separate from model training and validation.
+Generated datasets and model checkpoints may be excluded from GitHub when they are too large to store in the repository.
 
