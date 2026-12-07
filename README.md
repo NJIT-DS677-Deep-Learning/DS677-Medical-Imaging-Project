@@ -1,139 +1,154 @@
 # DS677 Medical Imaging Project
 
-## Project Overview
-
-This project investigates whether incorporating spatial attention mechanisms into a ResNet-50 architecture can improve binary lesion classification on extracted lesion and context crops from the NIH DeepLesion dataset.
-
-The project compares two models:
-
-1. **Baseline ResNet-50:** An ImageNet-pretrained ResNet-50 adapted for binary classification.
-2. **ResNet-50 with Spatial Attention:** The same ResNet-50 architecture with spatial attention modules added after each of its four residual stages.
-
-The objective is to evaluate whether spatial attention improves the model's ability to identify lesions compared with the baseline architecture.
-
 ### Project Claim
 
 We claim that spatial attention mechanisms can lead to higher accuracy, precision, and recall scores in a neural network, and will compare these results against a baseline ResNet-50 model on extracted lesion and context crops from the NIH DeepLesion dataset.
 
-## Dataset
+## 1. Set Up the Environment
 
-The project uses the NIH DeepLesion dataset. Extracted image crops are organized into three splits:
+1. SSH into Wulver.
+2. Load Miniforge and activate the project Conda environment:
 
-| Split | Number of Images | Purpose |
-|---|---:|---|
-| Training | 6,299 | Model training |
-| Validation | 950 | Model selection |
-| Testing | 1,326 | Final model evaluation |
+   ```bash
+   module load Miniforge3
+   eval "$(conda shell.bash hook)"
+   conda activate /course/2026/fall/ds/677/ikoutis/rsb54/envs/ds677
+   ```
 
-The images are grayscale and resized to 140 × 140 pixels. Each image is replicated across three channels to accommodate the ImageNet-pretrained ResNet-50 architecture.
+3. Navigate to the project directory:
 
-The task is binary classification:
+   ```bash
+   cd /course/2026/fall/ds/677/ikoutis/rsb54
+   ```
 
-- `0`: No annotated lesion
-- `1`: Lesion present
+## 2. Prepare the Dataset
 
-The absence of an annotated lesion in a crop does not necessarily establish that the image contains no other pathology.
+1. Place the DeepLesion images and `DL_info.csv` in:
 
-## Environment Setup
+   ```text
+   data/deep-lesion-data/
+   ```
 
-Experiments were conducted on the NJIT Wulver HPC cluster using a dedicated Conda environment.
+2. Confirm that the following files are in the project directory:
+   - `run_preprocessing.sh`
+   - `deeplesion_preprocessing_wulver.py`
 
-Activate the environment:
+3. Submit the preprocessing job to Wulver:
 
-```bash
-module load Miniforge3
-eval "$(conda shell.bash hook)"
-conda activate /course/2026/fall/ds/677/ikoutis/rsb54/envs/ds677
-```
+   ```bash
+   sbatch run_preprocessing.sh
+   ```
 
-Navigate to the project directory:
+4. The shell script activates the Conda environment and runs `deeplesion_preprocessing_wulver.py`.
 
-```bash
-cd /course/2026/fall/ds/677/ikoutis/rsb54
-```
+5. Monitor the job:
 
-## Model Implementation
+   ```bash
+   squeue -u $USER
+   ```
 
-### Baseline ResNet-50
+6. Review the Slurm output files:
+   - `deeplesion_JOBID.out`
+   - `deeplesion_JOBID.err`
 
-The baseline model uses an ImageNet-pretrained ResNet-50. Its final fully connected layer is replaced with a two-class classification head.
+7. Confirm that the processed dataset was created in:
 
-### ResNet-50 with Spatial Attention
+   ```text
+   data/deep-lesion-data/processed/HPC_Dataset/
+   ```
 
-The attention model uses the same ResNet-50 backbone, with four spatial attention modules inserted after residual stages 1 through 4.
+8. Verify that the directory contains:
+   - `images/`
+   - `metadata.csv`
 
-Each spatial attention module:
-1. Calculates average and maximum feature responses across the channel dimension.
-2. Concatenates these two feature maps.
-3. Applies a 7 × 7 convolution followed by a sigmoid activation.
-4. Multiplies the resulting attention map by the original feature map.
+## 3. Train the Models
 
-Each attention module adds 98 parameters, for a total of 392 additional parameters across the four modules.
+1. Confirm that preprocessing completed successfully.
+2. Confirm that `train_baseline.slurm` is in the project directory.
+3. Submit the training job:
 
-This implementation uses spatial attention rather than channel attention.
+   ```bash
+   sbatch train_baseline.slurm
+   ```
 
-## Training
+4. The script trains both models:
+   - Baseline ResNet-50
+   - Spatial Attention ResNet-50
 
-Both models were trained using the same dataset splits and preprocessing approach.
+5. Model checkpoints are saved in:
 
-Training configuration:
-- Architecture: ResNet-50
-- Pretrained weights: ImageNet
-- Number of epochs: 10
-- Input image size: 140 × 140
-- Classification task: Binary
-- Checkpoint selection: Best validation sensitivity
+   ```text
+   checkpoints/
+   ```
 
-The training script is:
+## 4. Monitor Training
 
-```bash
-deeplesion_experiment.py
-```
+1. Check the job status:
 
-The experiment was submitted to Wulver using the Slurm batch scheduler:
+   ```bash
+   squeue -u $USER
+   ```
 
-```bash
-sbatch train_baseline.slurm
-```
+2. View the training output using the `.out` filename specified in the Slurm script:
 
-The script trains both architectures and evaluates the saved best checkpoints on the test set.
+   ```bash
+   tail -f OUTPUT_FILENAME.out
+   ```
 
-### Monitoring Wulver Jobs
+3. Check whether the job completed successfully:
 
-Check jobs that are currently pending or running:
+   ```bash
+   sacct -j JOB_ID --format=JobID,JobName,State,ExitCode,Elapsed
+   ```
 
-```bash
-squeue -u $USER
-```
+## 5. Evaluate the Models
 
-Check the status of a specific job, including completed jobs:
+1. The experiment script evaluates both trained models on the held-out test dataset.
+2. Review the printed classification metrics:
+   - Accuracy
+   - Sensitivity (Recall)
+   - Specificity
+   - Precision
+   - F1 Score
+   - ROC AUC
+3. Review the confusion matrices and generated plots.
+4. Confirm that both model checkpoints were saved in `checkpoints/`.
 
-```bash
-sacct -j JOB_ID --format=JobID,JobName,State,ExitCode,Elapsed
-```
+## 6. Reproducing the Project
 
-For example:
+Run the following steps in order:
 
-```bash
-sacct -j 1749614 --format=JobID,JobName,State,ExitCode,Elapsed
-```
+1. Connect to Wulver and activate the Conda environment.
+2. Place the original DeepLesion images and metadata in the required directory.
+3. Submit `run_preprocessing.sh` using `sbatch`.
+4. Verify that the processed dataset was created successfully.
+5. Submit `train_baseline.slurm` using `sbatch`.
+6. Monitor the training job and confirm successful completion.
+7. Review the test evaluation metrics, confusion matrices, and plots.
 
-Monitor a job's output while it is running:
+## 7. Project Directory Structure
 
-```bash
-tail -f logs/YOUR_OUTPUT_FILENAME.out
-```
-
-Replace `YOUR_OUTPUT_FILENAME.out` with the actual filename specified by the `#SBATCH --output` directive in the Slurm script. Use `Ctrl+C` to stop following the log.
-
-Find the output and error log files:
-
-```bash
-find . -type f \( -name "*.out" -o -name "*.err" -o -name "*.log" \)
-```
-
-Check the contents of a log:
-
-```bash
-cat logs/YOUR_OUTPUT_FILENAME.out
+```text
+rsb54/
+│
+├── data/
+│   └── deep-lesion-data/
+│       ├── DL_info.csv
+│       ├── Images_png_*/
+│       └── processed/
+│           └── HPC_Dataset/
+│               ├── images/
+│               └── metadata.csv
+│
+├── deeplesion_preprocessing_wulver.py
+├── run_preprocessing.sh
+├── deeplesion_experiment.py
+├── train_baseline.slurm
+│
+├── checkpoints/
+├── plots/
+├── logs/
+│
+└── envs/
+    └── ds677/
 ```
