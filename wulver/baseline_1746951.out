@@ -1,0 +1,91 @@
+Starting DeepLesion baseline training
+Date: Fri Dec  4 11:23:33 PM EST 2026
+Fri Dec  4 23:23:33 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 580.159.04             Driver Version: 580.159.04     CUDA Version: 13.0     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA A100-PCIE-40GB          On  |   00000000:3B:00.0 Off |                   On |
+| N/A   30C    P0             32W /  250W |     249MiB /  40960MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+|   1  NVIDIA A100-PCIE-40GB          On  |   00000000:D8:00.0 Off |                   On |
+| N/A   32C    P0             32W /  250W |     249MiB /  40960MiB |     N/A      Default |
+|                                         |                        |              Enabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| MIG devices:                                                                            |
++------------------+----------------------------------+-----------+-----------------------+
+| GPU  GI  CI  MIG |              Shared Memory-Usage |        Vol|        Shared         |
+|      ID  ID  Dev |                Shared BAR1-Usage | SM     Unc| CE ENC  DEC  OFA  JPG |
+|                  |                                  |        ECC|                       |
+|==================+==================================+===========+=======================|
+|  0    3   0   0  |              71MiB /  9984MiB    | 28      0 |  2   0    1    0    0 |
+|                  |               0MiB /  6105MiB    |           |                       |
++------------------+----------------------------------+-----------+-----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+Train: 6299
+Validation: 950
+Test: 1326
+Image shape: torch.Size([4, 1, 140, 140])
+Labels: tensor([1, 1, 1, 1])
+Dataset mean: 0.38540819984079916
+Dataset standard deviation: 0.2352814672565871
+Using device: cuda
+
+Starting epoch 1/10
+Validation metrics calculated.
+Epoch [1/10] | Train Loss: 0.4103 | Train Acc: 0.7939 | Val Loss: 0.3243 | Val Acc: 0.8432 | Sensitivity: 0.8870 | Specificity: 0.7732 | Precision: 0.8619 | F1: 0.8743
+
+Starting epoch 2/10
+Validation metrics calculated.
+Epoch [2/10] | Train Loss: 0.1981 | Train Acc: 0.9162 | Val Loss: 0.2752 | Val Acc: 0.8779 | Sensitivity: 0.8836 | Specificity: 0.8689 | Precision: 0.9149 | F1: 0.8990
+
+Starting epoch 3/10
+Validation metrics calculated.
+Epoch [3/10] | Train Loss: 0.0813 | Train Acc: 0.9725 | Val Loss: 0.4270 | Val Acc: 0.8453 | Sensitivity: 0.7808 | Specificity: 0.9481 | Precision: 0.9600 | F1: 0.8612
+
+Starting epoch 4/10
+Validation metrics calculated.
+Epoch [4/10] | Train Loss: 0.0552 | Train Acc: 0.9808 | Val Loss: 0.3199 | Val Acc: 0.8863 | Sensitivity: 0.9110 | Specificity: 0.8470 | Precision: 0.9048 | F1: 0.9078
+
+Starting epoch 5/10
+Validation metrics calculated.
+Epoch [5/10] | Train Loss: 0.0364 | Train Acc: 0.9898 | Val Loss: 0.3045 | Val Acc: 0.9000 | Sensitivity: 0.9092 | Specificity: 0.8852 | Precision: 0.9267 | F1: 0.9179
+
+Starting epoch 6/10
+Validation metrics calculated.
+Epoch [6/10] | Train Loss: 0.0159 | Train Acc: 0.9952 | Val Loss: 0.3383 | Val Acc: 0.8989 | Sensitivity: 0.9349 | Specificity: 0.8415 | Precision: 0.9040 | F1: 0.9192
+
+Starting epoch 7/10
+Validation metrics calculated.
+Epoch [7/10] | Train Loss: 0.0069 | Train Acc: 0.9984 | Val Loss: 0.3465 | Val Acc: 0.9084 | Sensitivity: 0.9144 | Specificity: 0.8989 | Precision: 0.9352 | F1: 0.9247
+
+Starting epoch 8/10
+Validation metrics calculated.
+Epoch [8/10] | Train Loss: 0.0214 | Train Acc: 0.9921 | Val Loss: 0.2857 | Val Acc: 0.9137 | Sensitivity: 0.9247 | Specificity: 0.8962 | Precision: 0.9343 | F1: 0.9294
+
+Starting epoch 9/10
+Validation metrics calculated.
+Epoch [9/10] | Train Loss: 0.0267 | Train Acc: 0.9922 | Val Loss: 0.1983 | Val Acc: 0.9411 | Sensitivity: 0.9366 | Specificity: 0.9481 | Precision: 0.9664 | F1: 0.9513
+
+Starting epoch 10/10
+Validation metrics calculated.
+Epoch [10/10] | Train Loss: 0.0161 | Train Acc: 0.9949 | Val Loss: 0.2259 | Val Acc: 0.9295 | Sensitivity: 0.9401 | Specificity: 0.9126 | Precision: 0.9449 | F1: 0.9425
+
+Training complete.
+Best epoch: 10
+Best validation sensitivity: 0.9401
+Attempting to save checkpoint...
+Training job finished: Fri Dec  4 11:31:13 PM EST 2026

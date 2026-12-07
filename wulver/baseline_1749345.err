@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/mmfs1/course/2026/fall/ds/677/ikoutis/rsb54/deeplesion_experiment.py", line 49, in <module>
+    torch.cuda.manual_seed_al(SEED)
+    ^^^^^^^^^^^^^^^^^^^^^^^^^
+AttributeError: module 'torch.cuda' has no attribute 'manual_seed_al'. Did you mean: 'manual_seed_all'?

@@ -1,0 +1,4 @@
+  File "/mmfs1/course/2026/fall/ds/677/ikoutis/rsb54/deeplesion_experiment.py", line 92
+    NUM_WORKERS = 4 if torch.cuda.is.available() else 0
+                  ^^^^^^^^^^^^^^^
+SyntaxError: expected 'else' after 'if' expression

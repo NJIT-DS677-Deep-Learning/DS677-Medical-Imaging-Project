@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/mmfs1/course/2026/fall/ds/677/ikoutis/rsb54/deeplesion_experiment.py", line 231, in <module>
+    optimizer = optim.Adam(
+                ^^^^^
+NameError: name 'optim' is not defined
