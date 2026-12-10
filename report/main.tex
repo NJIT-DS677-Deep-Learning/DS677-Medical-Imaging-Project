@@ -265,10 +265,34 @@ Our architecture sits directly at the intersection of three foundational lines o
 \begin{figure}[H]
   \includegraphics[width=\textwidth]{figures/plot_extractions.png}
   \caption{Lesion vs Non Lesion}
-  \label{fig:baseline_loss}
+  \label{fig:plot_extractions}
 \end{figure}
 
 \subsection{Yan et al. (2018) vs. Our Baseline}
+
+\noindent\textbf{The Following} table demonstrates and comparse tasks, input format, and other things between Yan et al. (2018) and our baseline model. There are 4 dimensions we consider worth comparing between Yan et al. (2018) and our baseline model.  First is Data Source, while both use images from the DeepLesion dataset, Yan et al. (2018) processed 221.2 GB worth of images.  Our baseline model processed 60 GB worth of images from the same DeepLesion dataset.  Furthermore, the DeepLesion dataset contained bounding boxes for the lesions, which were used in Yan et al. (2018), we used the same exact bounding boxes in our model as well to select our lesion images. The main differentiating factors between Yan et al. (2018) and our base model are the Data Inputs, and what the models predict.  Our data imput is a subset of the DeepLesion data.  We used the bounding boxes to create our own lesion dataset, and then we created a non lesion dataset by selecting pixels outside of the bounding boxes.  We then normalized all of the images to the same exact size by 140 x 140 by padding the width and height of the images with Hounsfield unit = -1000.  Furthermore, because we had lesion CT scans, and non lesion CT scans, we then made the modification to change our task from a classification prediction model of lesion type to a classification prediction model of whether the image contains a legion or not.  
+
+\begin{table}[htbp]
+  \centering
+  \caption{Yan et Al. (2018) vs. Our Baseline Model}
+  \label{tab:metrics}
+  \begin{tabular}{l c r}
+    \toprule
+    Dimension & Yan et al. (2018) & Our baseline model \\
+    \midrule
+    Data Source & $221.2$ GB of the DeepLesion data & $60$ GB of DeepLesion data\\
+    Bounding Boxes & True & True \\
+    Data Input & DeepLesion data & Processed DeepLesion data \\
+    Predicts & Lesion Classification & Image Contains Lesion \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Discrepency Analysis: Why our Sensitivity Exceeds $\sim$81\%}
+
+\noindent\textbf{?} 
+
+\subsection{What This Anchor Still Proves About Our Baseline}
 
 \noindent\textbf{?} 
 
@@ -276,7 +300,66 @@ Our architecture sits directly at the intersection of three foundational lines o
 % SECTION D: PERTURBATION STUDY (4 Points)
 % ==============================================================================
 \section{Perturbation Study}
-\noindent\textit{[TODO (RPT-5): Present the controlled Spatial Attention ablation (Baseline ResNet-50 vs.\ 4-stage Spatial-Attention ResNet-50, identical seed/splits/hyperparameters), local + NJIT Wulver batch results, figures, and test-set comparison tables.]}
+
+\subsection{Controlled Perturbation Design}
+\noindent\textbf{Spatial Attention} We introduced spatial attention to our model into our model by adding across all 4 stages of the model. In contrast all other variables where held 100\% identical.  We seeded our random variables to be identical with SEED=42, and trained both models for exactly 10 epochs.  We then measured the same metrics as baseline.  Namely, train and validation loss, train and validation accuracy, precision and F1 scores, plus sensitivity and specificity.  
+
+\subsection{NJIT Wulver Batch Execution \& Compute Set up}
+\noindent\textbf{?}
+
+\subsection{Spatial Attention Performance \& Learning Dynamics}
+\noindent\textbf{Figure \ref{fig:attention_curves}} Demonstrates how our spatial attention model performs over 10 epochs on the same metrics as our baseline model.  The training loss begins to converge towards a loss below 10\% by epoch 4, and experiences minimal change from Epoch 6 to Epoch 10. Furthermore, our validation loss unlike our training loss failed to improve as our number of epochs increased.  Unlike Loss, our validation accuracy did improve significant from the first epoch to the tenth.  Although, it began to converge to about 92\% at around epoch 6.  Our spatial attention model demonstrates high levels of overfitting the training data with 90\% train accuracy by epoch 2. 
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/attention_loss.png}
+    \caption{Training and validation loss.}
+    \label{fig:attention_loss}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/attention_accuracy.png}
+    \caption{Training and validation accuracy.}
+    \label{fig:attention_accuracy}
+  \end{subfigure}
+
+  \vspace{0.6em}
+
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/attention_sensitivity_specificity.png}
+    \caption{Validation sensitivity and specificity.}
+    \label{fig:attention_sens_spec}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/attention_precision_f1.png}
+    \caption{Validation precision and F1 score.}
+    \label{fig:attention_prec_f1}
+  \end{subfigure}
+
+  \caption{Learning curves for the \texttt{ResNet50SpatialAttention} model over 10 epochs.}
+  \label{fig:attention_curves}
+\end{figure}
+
+\subsection{Head-to-Head Results: Baseline vs Spatial Attention}
+\noindent\textbf{}
+
+\begin{figure}[H]
+  \includegraphics[width=\textwidth]{figures/test_confusion_matrices.png}
+  \caption{Base vs Spatial Attention Confusion Matrices}
+  \label{fig:confusion_matrices}
+\end{figure}
+
+\begin{figure}[H]
+  \includegraphics[width=\textwidth]{figures/test_final_metrics.png}
+  \caption{Base vs Spatial Attention All Metrics}
+  \label{fig:final_metrics}
+\end{figure}
 
 % ==============================================================================
 % SECTION E: ANALYSIS AND OUTLOOK (4 Points)
