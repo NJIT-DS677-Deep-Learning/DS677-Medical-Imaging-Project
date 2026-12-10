@@ -8,10 +8,10 @@ We claim that spatial attention mechanisms can lead to higher accuracy, precisio
 
 ## 1. Set Up the Environment
 
-1. SSH into Wulver from your Mac Terminal:
+1. SSH into Wulver from your Mac Terminal using your own USER account:
 
    ```bash
-   ssh rsb54@wulver.njit.edu
+   ssh USER@wulver.njit.edu
    ```
 
 2. Load Miniforge and activate the project Conda environment:
