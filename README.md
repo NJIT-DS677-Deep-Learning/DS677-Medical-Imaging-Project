@@ -186,7 +186,7 @@ Run the following steps in order:
 8. Monitor the training job and confirm successful completion.
 9. Review the test evaluation metrics, confusion matrices, and plots.
 
-## 8. Project Directory Structure
+## 8. Project Wulver Directory Structure
 
 ```text
 rsb54/
