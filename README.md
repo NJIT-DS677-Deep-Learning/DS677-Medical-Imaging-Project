@@ -5,13 +5,14 @@
 We claim that spatial attention mechanisms can lead to higher accuracy, precision, and recall scores in a neural network, and will compare these results against a baseline ResNet-50 model on extracted lesion and context crops from the NIH DeepLesion dataset.
 
 # DeepLesion Binary Classification Project
+## Note: For all steps, replace "rsb54" with your own user account.
 
 ## 1. Set Up the Environment
 
-1. SSH into Wulver from your Mac Terminal using your own USER account:
+1. SSH into Wulver from your Mac Terminal:
 
    ```bash
-   ssh USER@wulver.njit.edu
+   ssh rsb54@wulver.njit.edu
    ```
 
 2. Load Miniforge and activate the project Conda environment:
