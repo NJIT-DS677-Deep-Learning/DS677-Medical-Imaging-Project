@@ -5,7 +5,7 @@
 We claim that spatial attention mechanisms can lead to higher accuracy, precision, and recall scores in a neural network, and will compare these results against a baseline ResNet-50 model on extracted lesion and context crops from the NIH DeepLesion dataset.
 
 # DeepLesion Binary Classification Project
-## Note: For all steps, replace "rsb54" with your own user account.
+#### Note: For all steps, replace "rsb54" with your own user account.
 
 ## 1. Set Up the Environment
 
