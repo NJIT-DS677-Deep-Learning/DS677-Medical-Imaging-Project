@@ -36,7 +36,7 @@ We claim that spatial attention mechanisms can lead to higher accuracy, precisio
    ```text
    deep-lesion-data
    ```
-Note that we were only able to load 70GB of data into Wulver due to the 100GB storage limitation for users. We needed the remaining storage to ensure sufficient room for the rest of our project outputs. As such, to mimic our study, please only read in Images_png_01 through Images_png_14 from the original source. 
+Note that we were only able to load 70GB of data into Wulver due to the 100GB storage limitation for users. We needed the remaining storage to ensure sufficient room for the rest of our project outputs. As such, to mimic our study, please only read in Images_png_01 through Images_png_14 from the original source in addition to the metadata file called DL_info.csv. 
 
 2. On Wulver, load rclone:
 
