@@ -1,0 +1,293 @@
+\documentclass[11pt]{article}
+
+% --- Page Geometry & Typography ---
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{setspace}
+\setstretch{1.08}
+
+% --- Math, Tables, Figures & Callouts ---
+\usepackage{amsmath, amssymb}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{graphicx}
+\usepackage{subcaption}
+\usepackage{float}
+\usepackage[section]{placeins}
+\usepackage{xcolor}
+\usepackage{tcolorbox}
+\usepackage{enumitem}
+
+% --- Citations & Clickable Links ---
+\usepackage[numbers, sort&compress]{natbib}
+\usepackage{xurl}
+\usepackage[
+  colorlinks=true,
+  linkcolor=blue!60!black,
+  citecolor=blue!60!black,
+  urlcolor=blue!65!black
+]{hyperref}
+
+% --- Section Numbering Aligned to DS 677 Rubric (A, B, C, D, E) ---
+\renewcommand{\thesection}{\Alph{section}}
+\renewcommand{\thesubsection}{\Alph{section}.\arabic{subsection}}
+
+% --- Brand Colors & Reusable Callout Box Styling ---
+\definecolor{njitred}{HTML}{B80000}
+
+\newtcolorbox{claimbox}[1][]{
+  colback=blue!4!white,
+  colframe=blue!55!black,
+  fonttitle=\bfseries,
+  title=#1,
+  boxrule=0.6pt,
+  arc=3pt,
+  left=8pt, right=8pt, top=6pt, bottom=6pt
+}
+
+\newtcolorbox{linkbox}{
+  colback=gray!6!white,
+  colframe=njitred!75!black,
+  boxrule=0.6pt,
+  arc=3pt,
+  left=7pt, right=7pt, top=7pt, bottom=7pt
+}
+
+\begin{document}
+
+% ==============================================================================
+% COVER PAGE (Page 1 — Includes Required GitHub & Video Links)
+% ==============================================================================
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+  \centering
+  \vspace*{0.25in}
+
+  % NJIT Institutional Seal (converted to PNG for LaTeX compatibility)
+  \includegraphics[width=2.0in]{figures/njit_seal.png}\\[0.35in]
+
+  {\large\scshape New Jersey Institute of Technology}\\[4pt]
+  {\normalsize Ying Wu College of Computing}\\[0.25in]
+
+  {\color{njitred}\rule{\textwidth}{1.5pt}}\\[0.28in]
+
+  {\Large\bfseries Evaluating Multi-Scale Spatial Attention in ResNet-50\\[4pt]
+  for CT Lesion Classification on the NIH DeepLesion Dataset\par}
+
+  \vspace{0.22in}
+  {\color{njitred}\rule{0.55\textwidth}{0.6pt}}\\[0.22in]
+
+  {\large DS 677: Deep Learning --- Final Project Report}\\[0.35in]
+
+  {\large\textbf{Manuel Navas} \quad and \quad \textbf{Robert Banks}}\\[6pt]
+  {\normalsize December 2026}
+
+  \vfill
+
+  % Required Page-1 Links (Milestone-3 Deliverable Requirement)
+  \begin{linkbox}
+  \raggedright
+  \footnotesize
+  \textbf{GitHub Repository:} \url{https://github.com/NJIT-DS677-Deep-Learning/DS677-Medical-Imaging-Project} \\[3pt]
+  \textbf{Video Presentation:} \textit{[TODO: Insert final Canvas / video presentation URL before PDF submission]}
+  \end{linkbox}
+
+  \vspace*{0.1in}
+\end{titlepage}
+\hypersetup{pageanchor=true}
+
+% ==============================================================================
+% ABSTRACT
+% ==============================================================================
+\begin{abstract}
+\noindent\textit{[TODO: Finalize 120--180 word abstract after Sections B--E and NJIT Wulver full-dataset results are complete. Summarize the NIH DeepLesion binary crop classification setup, the ResNet-50 baseline vs.\ 4-stage Spatial-Attention ResNet-50 ablation, the held-out test results, and the honest verdict on the claim.]}
+\end{abstract}
+
+\vspace{0.5em}
+
+% ==============================================================================
+% SECTION A: MODEL AND CLAIM (4 Points)
+% ==============================================================================
+\section{Model and Claim}
+
+\subsection{Approved Claim Statement}
+
+\begin{claimbox}[Research Claim]
+``We claim that spatial attention mechanisms can lead to higher accuracy, precision, and recall scores in a neural network, and will compare these results against those of a baseline ResNet-50 model on extracted lesion and context crops from the NIH DeepLesion dataset.''
+\end{claimbox}
+
+\noindent\textbf{Transparent Scoping Note.} During Milestone~2, our initial draft claim proposed evaluating attention mechanisms against a CNN baseline inspired by the original NIH DeepLesion paper \citep{yan2018deeplesion} with emphasis on sensitivity (recall). Because the original NIH framework performs full-slice 2.5D multi-scale object detection with custom region-proposal machinery beyond course compute and scope, we reformulated the task into controlled patch-level binary classification (extracted lesion crops vs.\ non-overlapping healthy tissue context crops) using an ImageNet-pretrained ResNet-50 backbone \citep{he2016resnet} and a lightweight multi-scale Spatial Attention module \citep{woo2018cbam}. In accordance with course reporting standards, our claim above is held fixed throughout experimentation and evaluated honestly against empirical evidence regardless of whether it holds, partially holds, or fails.
+
+\subsection{Task Formulation and Standardized CT Input Representation}
+
+The NIH DeepLesion dataset \citep{yan2018deeplesion, nih2018press} comprises over 32,000 radiologist-annotated computed tomography (CT) lesions across approximately 4,400 anonymized patients spanning diverse anatomical regions (e.g., lung nodules, liver tumors, and enlarged lymph nodes). From each CT slice, we construct standardized binary classification samples:
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Positive class (\texttt{Label = 1}, Lesion):} Ground-truth lesion bounding boxes expanded symmetrically by $\pm 50$\,px to retain surrounding anatomical boundary cues.
+  \item \textbf{Negative class (\texttt{Label = 0}, Context):} Non-overlapping tissue crops ($120$--$140$\,px) randomly sampled from the central $25\%$--$75\%$ region of each slice requiring at least $85\%$ non-air tissue ($\text{HU} > -500$).
+\end{itemize}
+To prevent the network from exploiting raw crop dimensions as a non-clinical shortcut, both classes are restricted to $120$--$140$\,px in width and height, converted from 16-bit PNG intensities to Hounsfield Units ($\text{HU} = \text{pixel} - 32768$), symmetrically padded with air ($-1000$\,HU) to $140 \times 140$, clipped to $[-1000, 1000]$\,HU, and linearly scaled to $[0, 1]$ \texttt{float32} tensors. Official patient-level \texttt{Train\_Val\_Test} splits ($1 = \text{train}$, $2 = \text{validation}$, $3 = \text{test}$) are strictly enforced with zero patient overlap across splits. Before entering ResNet-50, batches are z-score standardized using training-split-only statistics $(\mu_{\text{train}}, \sigma_{\text{train}})$ and replicated across three input channels to produce tensors of shape $(B, 3, 140, 140)$.
+
+\subsection{Model Architecture: ResNet-50 with Multi-Scale Spatial Attention}
+
+\paragraph{Baseline Backbone (ResNet-50).}
+Our baseline model (\texttt{ResNet50Baseline}) initializes from an ImageNet-pretrained ResNet-50 \citep{he2016resnet} (\texttt{torchvision.models.ResNet50\_Weights.DEFAULT}) with its 1{,}000-class head replaced by a binary linear classifier \texttt{Linear(2048, 2)} yielding $23{,}512{,}130$ trainable parameters. Structurally, the network is unpacked into its convolutional stem (\texttt{conv1} $\rightarrow$ \texttt{bn1} $\rightarrow$ \texttt{relu} $\rightarrow$ \texttt{maxpool}), four residual bottleneck stages (\texttt{layer1}--\texttt{layer4}), global average pooling (\texttt{avgpool}), and the binary head (\texttt{fc}).
+
+\paragraph{Pure Spatial Attention Module.}
+A structural limitation of standard ResNet-50 on cropped medical patches is that the lesion itself occupies a small fraction of each $140 \times 140$ image (roughly $20$--$40$\,px across inside a crop padded by $\pm 50$\,px of surrounding tissue and air borders). Consequently, unweighted global average pooling at the end of \texttt{layer4},
+\begin{equation}
+  v_c = \frac{1}{HW} \sum_{h=1}^{H} \sum_{w=1}^{W} F_{c, h, w},
+  \label{eq:avgpool}
+\end{equation}
+averages lesion activations equally with background tissue and border padding, diluting the lesion signal entering \texttt{fc}.
+
+To test whether explicit spatial localization improves classification, we implement the pure \textbf{Spatial Attention} submodule of the Convolutional Block Attention Module (CBAM) \citep{woo2018cbam} as a PyTorch module (\texttt{SpatialAttention}). Given an intermediate feature tensor $F \in \mathbb{R}^{B \times C \times H \times W}$, the module aggregates cross-channel evidence at every spatial coordinate $(h, w)$ via parallel channel-wise average pooling and max pooling:
+\begin{equation}
+  F_{\text{avg}}(h, w) = \frac{1}{C} \sum_{c=1}^{C} F_{c, h, w}, \qquad
+  F_{\text{max}}(h, w) = \max_{1 \le c \le C} F_{c, h, w},
+  \label{eq:channel_pool}
+\end{equation}
+each of shape $(B, 1, H, W)$. Combining both statistics is well suited to CT imaging: $F_{\text{avg}}$ captures broad regional tissue activity (separating parenchyma from $-1000$\,HU air), whereas $F_{\text{max}}$ preserves sharp, localized responses even when only a small subset of the $C$ channels detects a subtle nodule. The two maps are concatenated along the channel axis into $U = [F_{\text{avg}};\, F_{\text{max}}] \in \mathbb{R}^{B \times 2 \times H \times W}$ and passed through a bias-free $7 \times 7$ spatial convolution (padding $3$ to preserve spatial dimensions) followed by a Sigmoid activation:
+\begin{equation}
+  M_s(F) = \sigma\!\Big(\operatorname{Conv}_{7 \times 7}\big([F_{\text{avg}};\, F_{\text{max}}]\big)\Big) \in (0, 1)^{B \times 1 \times H \times W}.
+  \label{eq:spatial_mask}
+\end{equation}
+Using a $7 \times 7$ kernel provides a wide spatial neighborhood so each location is scored relative to surrounding tissue context, while the element-wise Sigmoid permits an entire multi-pixel lesion region to remain active near $1$ rather than forcing competition onto a single peak pixel as Softmax would. Finally, the feature map is spatially reweighted via channel-broadcast element-wise multiplication:
+\begin{equation}
+  F' = F \odot M_s(F), \qquad F'_{c, h, w} = F_{c, h, w} \cdot M_s(h, w).
+  \label{eq:spatial_reweight}
+\end{equation}
+Because the network is trained end-to-end with only binary image-level cross-entropy labels (no pixel-level segmentation masks), gradients $\partial \mathcal{L} / \partial M_s(h, w) = \sum_{c} (\partial \mathcal{L} / \partial F'_{c,h,w}) F_{c,h,w}$ provide weakly supervised localization, reinforcing spatial regions that reduce classification loss and suppressing distracting background regions.
+
+\paragraph{Multi-Scale Integration Across ResNet-50 Stages.}
+In \texttt{ResNet50SpatialAttention}, we insert one \texttt{SpatialAttention} block immediately after each of the four ResNet-50 stages (\texttt{sa1}--\texttt{sa4}), filtering spatial noise progressively from fine edges ($35 \times 35$) to coarse lesion semantics ($5 \times 5$). As summarized in Table~\ref{tab:architecture}, all four attention blocks add only $4 \times (2 \times 1 \times 7 \times 7) = \mathbf{392}$ learnable parameters to the $23.51\text{M}$-parameter backbone ($+0.0017\%$). Thus, any observed performance difference arises from \textbf{spatial inductive bias} rather than increased parameter capacity.
+
+\begin{table}[h]
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4.5pt}
+\caption{Layer-by-layer tensor flow and parameter overhead of \texttt{ResNet50SpatialAttention} for a $140 \times 140$ CT crop input ($B$: batch size).}
+\label{tab:architecture}
+\begin{tabular}{@{}llllr@{}}
+\toprule
+\textbf{Stage / Module} & \textbf{Operation} & \textbf{Output Shape} & \textbf{Spatial Scale} & \textbf{Added Params} \\
+\midrule
+Input & Z-scored, 3-ch repeat & $(B, 3, 140, 140)$ & Raw crop & 0 \\
+Stem & \texttt{conv1/bn1/relu/pool} & $(B, 64, 35, 35)$ & $\sim 4$\,px/cell & 0 \\
+Stage 1 + \texttt{sa1} & \texttt{layer1} $\rightarrow$ \texttt{SA($7{\times}7$)} & $(B, 256, 35, 35)$ & Fine edges/borders & 98 \\
+Stage 2 + \texttt{sa2} & \texttt{layer2} $\rightarrow$ \texttt{SA($7{\times}7$)} & $(B, 512, 18, 18)$ & Local textures & 98 \\
+Stage 3 + \texttt{sa3} & \texttt{layer3} $\rightarrow$ \texttt{SA($7{\times}7$)} & $(B, 1024, 9, 9)$ & Lesion boundaries & 98 \\
+Stage 4 + \texttt{sa4} & \texttt{layer4} $\rightarrow$ \texttt{SA($7{\times}7$)} & $(B, 2048, 5, 5)$ & Global semantics & 98 \\
+Classifier Head & \texttt{avgpool} $\rightarrow$ \texttt{Linear(2048,2)} & $(B, 2)$ & Binary logits & 0 \\
+\midrule
+\textbf{Total} & \multicolumn{3}{l}{\textbf{Baseline: 23,512,130 $\rightarrow$ Spatial Attention: 23,512,522}} & \textbf{+392 (+0.0017\%)} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Comparison With Previous and Related Work}
+
+Our architecture sits directly at the intersection of three foundational lines of work:
+\begin{itemize}[leftmargin=1.5em, itemsep=3pt]
+  \item \textbf{NIH DeepLesion Universal Detector \citep{yan2018deeplesion}:} Yan et al.\ introduced the DeepLesion benchmark with a VGG-16-based detector operating on 2.5D multi-slice CT inputs without explicit attention mechanisms, reporting approximately $81\%$ detection sensitivity. Our work retains the same clinical CT dataset and patient-level splits but replaces VGG-16 with a deeper residual backbone (ResNet-50 \citep{he2016resnet}), simplifies detection to binary patch classification, and explicitly tests the impact of spatial attention.
+  \item \textbf{CBAM \citep{woo2018cbam}:} Woo et al.\ proposed chaining Channel Attention and Spatial Attention inside CNN blocks trained from scratch on ImageNet. To keep our ablation tightly aligned with our claim statement, we isolate \emph{pure Spatial Attention} only (omitting Channel Attention) and evaluate it under short transfer-learning fine-tuning on medical CT patches rather than large-scale natural-image training from scratch.
+  \item \textbf{Residual Attention Networks \citep{wang2017residual}:} Wang et al.\ observed that repeatedly stacking pure multiplicative attention masks $F' = F \odot M(F)$ across deep stages can attenuate feature magnitudes and impede gradient flow, motivating residual attention formulations of the form $F' = (1 + M(F)) \odot F$. This theoretical observation provides an important lens for interpreting our multi-stage pretrained fine-tuning dynamics in Sections~D and~E.
+\end{itemize}
+
+% ==============================================================================
+% SECTION B: BASELINE (4 Points)
+% ==============================================================================
+\section{Baseline}
+\noindent\textit{[TODO (RPT-4 / RPT-5): Document the ResNet-50 baseline training setup, justify why it is a fair baseline, and report both local 5-folder seeded metrics and NJIT Wulver 15-folder validation + held-out test metrics and plots.]}
+
+\subsection{Why ResNet-50?}
+
+\noindent\textbf{Start here} Continue here
+
+\subsection{Dataset, Anti-Leakage Controls, \& Input Preprocessing}
+
+\noindent\textbf{Seeds} Because our intent was to compare the baseline ResNet-50 Model to an Attention-based ResNet-50 model.  We set a seed on the data input for the base model in order to ensure the Attention model was receiving the same exact dataset.  This way we could attribute any improvement or degradation of the model to the attention layers and not the random chance of data quality. Furthermore, we ensure there was patient level data splitting over random data splitting to ensure we prevented over indexing on images for a specific patient.  This was there was enough patient random data within our training model to challenge any bias or potential overfitting.
+
+\subsection{Evaluation Metrics}
+
+\noindent\textbf{The} following metrics were taken into consideration so we could appropriately evaluate and compare both models. Accuracy, Sensitivity, Specificity, Precision, and F1 scores. 
+
+\subsection{Baseline Performance \& Learning Dynamics}
+
+\noindent\textbf{Below} we show the learning dynamics of the baseline model over 10 epochs.  Our training loss begins to converge around epoch 4. Demonstraing some marginal improvement in epochs 5-10.  Unfortunately, our validation loss did not improve significantly through out the 10 epochs.  As for our accuracy our training accuracy clearly shows signs of overfitting, and while our validation accuracy does see high levels of improvement in particular from epoch 1 to become 5; almost 10\%.
+
+\begin{figure}[H]
+  \centering
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/baseline_loss.png}
+    \caption{Training and validation loss.}
+    \label{fig:baseline_loss}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/baseline_accuracy.png}
+    \caption{Training and validation accuracy.}
+    \label{fig:baseline_acc}
+  \end{subfigure}
+
+  \vspace{0.6em}
+
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/baseline_sensitivity_specificity.png}
+    \caption{Validation sensitivity and specificity.}
+    \label{fig:baseline_sens_spec}
+  \end{subfigure}
+  \hfill
+  \begin{subfigure}[b]{0.48\textwidth}
+    \centering
+    \includegraphics[width=\textwidth]{figures/baseline_precision_f1.png}
+    \caption{Validation precision and F1 score.}
+    \label{fig:baseline_prec_f1}
+  \end{subfigure}
+
+  \caption{Learning curves for the baseline \texttt{ResNet50Baseline} model over 10 epochs.}
+  \label{fig:baseline_curves}
+\end{figure}
+
+% ==============================================================================
+% SECTION C: REPLICATION ANCHOR (4 Points)
+% ==============================================================================
+\section{Replication Anchor}
+
+\subsection{The Published Anchor: Yan et al. (JMI 2018)}
+
+\noindent\textbf{DeepLesion} is the dataset that was used in the DeepLesion: Automated mining of large-scale lesion annotations and universal lesion detection with deep learning paper by Yan. It is composed of 32,735 lesions from 10,954 studies of 4427 unique patients.  It contains a variety of lesions including liver lesions, kidney lesions and bone lesions. Their algorithm detects all types of lesions with one unified framework and achieves a sensitity of 77.31\% with three false positives (FPs) per image and 81\% with five Fps. Because their algorithm is used to not only identify whether or not there's a lesion, but what type of lesion we choose to preserve the paper by using their dataset. Their entire dataset is over 255 GBs large, so we used only 60 GBs worth of image data.  In addition, we preserved their data set which included rectangles with boundaries of the lesion data to build our own lesion data set, and our own non lesion dataset. Figure 2 below demonstrates the original green rectanges that pointed where the lesions lie in the images, plus the red rectanges which are where we pulled our "context" data which includes no lesions. 
+
+\begin{figure}[H]
+  \includegraphics[width=\textwidth]{figures/plot_extractions.png}
+  \caption{Lesion vs Non Lesion}
+  \label{fig:baseline_loss}
+\end{figure}
+
+\subsection{Yan et al. (2018) vs. Our Baseline}
+
+\noindent\textbf{?} 
+
+% ==============================================================================
+% SECTION D: PERTURBATION STUDY (4 Points)
+% ==============================================================================
+\section{Perturbation Study}
+\noindent\textit{[TODO (RPT-5): Present the controlled Spatial Attention ablation (Baseline ResNet-50 vs.\ 4-stage Spatial-Attention ResNet-50, identical seed/splits/hyperparameters), local + NJIT Wulver batch results, figures, and test-set comparison tables.]}
+
+% ==============================================================================
+% SECTION E: ANALYSIS AND OUTLOOK (4 Points)
+% ==============================================================================
+\section{Analysis and Outlook}
+\noindent\textit{[TODO (RPT-4 / RPT-5): Deliver the evidence-based verdict on the claim, analyze where the model breaks (pretrained BatchNorm shock, checkpoint-selection metric sensitivity, lung/air context-sampling imbalance, overfitting, center-bias/size-filter scope), and discuss future clinical and modeling directions.]}
+
+% ==============================================================================
+% REFERENCES
+% ==============================================================================
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\end{document}

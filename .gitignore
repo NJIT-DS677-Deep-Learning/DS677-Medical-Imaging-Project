@@ -39,3 +39,19 @@ logs/
 *.ckpt
 *.out
 *.err
+
+# LaTeX intermediate build artifacts (keep report/*.tex, *.bib, figures/, and final *.pdf)
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.lof
+*.log
+*.lot
+*.nav
+*.snm
+*.synctex.gz
+*.toc
+*.vrb
+*.xdv
