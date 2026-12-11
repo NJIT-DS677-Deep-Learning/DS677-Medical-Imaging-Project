@@ -120,7 +120,30 @@ Note that we were only able to load 70GB of data into Wulver due to the 100GB st
    - `images/`
    - `metadata.csv`
 
-## 4. Train the Models
+
+## 4. Create the PyTorch Dataset
+
+1. Confirm that the following file is in the project directory:
+   - `deeplesion_dataset.py`
+
+2. This file defines the `DeepLesionDataset` class, which converts the processed images and metadata into a PyTorch-compatible dataset.
+
+3. The class reads the `metadata.csv` file and loads the corresponding `.npy` images from:
+
+   ```text
+   data/deep-lesion-data/processed/HPC_Dataset/
+   ```
+
+4. The Dataset class validates the metadata, verifies binary labels, checks image dimensions (140 × 140), and converts images and labels into PyTorch tensors.
+
+5. The class also supports filtering the dataset by its official training, validation, and test splits:
+   - Training: `Train_Val_Test = 1`
+   - Validation: `Train_Val_Test = 2`
+   - Testing: `Train_Val_Test = 3`
+
+6. The `deeplesion_experiment.py` script imports `DeepLesionDataset` and uses it to create the PyTorch DataLoaders for model training and evaluation.
+
+## 5. Train the Models
 
 1. Confirm that preprocessing completed successfully.
 2. Confirm that `train_baseline.slurm` is in the project directory.
@@ -140,7 +163,7 @@ Note that we were only able to load 70GB of data into Wulver due to the 100GB st
    checkpoints/
    ```
 
-## 5. Monitor Training
+## 6. Monitor Training
 
 1. Check the job status:
 
@@ -160,7 +183,7 @@ Note that we were only able to load 70GB of data into Wulver due to the 100GB st
    sacct -j JOB_ID --format=JobID,JobName,State,ExitCode,Elapsed
    ```
 
-## 6. Evaluate the Models
+## 7. Evaluate the Models
 
 1. The experiment script evaluates both trained models on the held-out test dataset.
 2. Review the printed classification metrics:
@@ -173,7 +196,7 @@ Note that we were only able to load 70GB of data into Wulver due to the 100GB st
 3. Review the confusion matrices and generated plots.
 4. Confirm that both model checkpoints were saved in `checkpoints/`.
 
-## 7. Reproducing the Project
+## 8. Reproducing the Project
 
 Run the following steps in order:
 
@@ -187,7 +210,7 @@ Run the following steps in order:
 8. Monitor the training job and confirm successful completion.
 9. Review the test evaluation metrics, confusion matrices, and plots.
 
-## 8. Project Wulver Directory Structure
+## 9. Project Wulver Directory Structure
 
 ```text
 rsb54/
