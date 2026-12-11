@@ -207,15 +207,15 @@ Our architecture sits directly at the intersection of three foundational lines o
 
 \subsection{Dataset, Anti-Leakage Controls, \& Input Preprocessing}
 
-\noindent\textbf{Seeds} Because our intent was to compare the baseline ResNet-50 Model to an Attention-based ResNet-50 model.  We set a seed on the data input for the base model in order to ensure the Attention model was receiving the same exact dataset.  This way we could attribute any improvement or degradation of the model to the attention layers and not the random chance of data quality. Furthermore, we ensure there was patient level data splitting over random data splitting to ensure we prevented over indexing on images for a specific patient.  This was there was enough patient random data within our training model to challenge any bias or potential overfitting.
+\noindent\textbf{Seeds and Patient-Level Splitting.} Because our intent was to compare the baseline ResNet-50 model against a Spatial-Attention ResNet-50 model, we set a fixed random seed on the data input for the baseline so that the attention model would receive the exact same data ordering. This allows us to attribute any improvement or degradation to the attention layers rather than random variation in batch sampling. Furthermore, we enforced patient-level data splitting rather than random slice splitting to prevent over-indexing on images from any single patient. This ensured sufficient patient-level diversity in our training set to reduce bias and limit potential overfitting.
 
 \subsection{Evaluation Metrics}
 
-\noindent\textbf{The} following metrics were taken into consideration so we could appropriately evaluate and compare both models. Accuracy, Sensitivity, Specificity, Precision, and F1 scores. 
+\noindent The following metrics were used to evaluate and compare both models: Accuracy, Sensitivity, Specificity, Precision, and F1 score.
 
 \subsection{Baseline Performance \& Learning Dynamics}
 
-\noindent\textbf{Below} we show the learning dynamics of the baseline model over 10 epochs.  Our training loss begins to converge around epoch 4. Demonstraing some marginal improvement in epochs 5-10.  Unfortunately, our validation loss did not improve significantly through out the 10 epochs.  As for our accuracy our training accuracy clearly shows signs of overfitting, and while our validation accuracy does see high levels of improvement in particular from epoch 1 to become 5; almost 10\%.
+\noindent Below we show the learning dynamics of the baseline model over 10 epochs (Figure~\ref{fig:baseline_curves}). Our training loss begins to converge around epoch 4, demonstrating only marginal improvement across epochs 5--10. In contrast, validation loss did not improve substantially throughout the 10 epochs. Looking at accuracy, training accuracy clearly shows signs of overfitting, while validation accuracy still improves notably from epoch 1 to epoch 5 (by nearly 10\%).
 
 \begin{figure}[H]
   \centering
@@ -260,7 +260,7 @@ Our architecture sits directly at the intersection of three foundational lines o
 
 \subsection{The Published Anchor: Yan et al. (JMI 2018)}
 
-\noindent\textbf{DeepLesion} is the dataset that was used in the DeepLesion: Automated mining of large-scale lesion annotations and universal lesion detection with deep learning paper by Yan. It is composed of 32,735 lesions from 10,954 studies of 4427 unique patients.  It contains a variety of lesions including liver lesions, kidney lesions and bone lesions. Their algorithm detects all types of lesions with one unified framework and achieves a sensitity of 77.31\% with three false positives (FPs) per image and 81\% with five Fps. Because their algorithm is used to not only identify whether or not there's a lesion, but what type of lesion we choose to preserve the paper by using their dataset. Their entire dataset is over 255 GBs large, so we used only 60 GBs worth of image data.  In addition, we preserved their data set which included rectangles with boundaries of the lesion data to build our own lesion data set, and our own non lesion dataset. Figure 2 below demonstrates the original green rectanges that pointed where the lesions lie in the images, plus the red rectanges which are where we pulled our "context" data which includes no lesions. 
+\noindent\textbf{DeepLesion} is the dataset introduced in \textit{DeepLesion: Automated Mining of Large-Scale Lesion Annotations and Universal Lesion Detection with Deep Learning} by Yan et al.\ \citep{yan2018deeplesion}. It is composed of 32{,}735 lesions from 10{,}954 studies across 4{,}427 unique patients, covering a variety of lesion types including liver, kidney, and bone lesions. Their algorithm detects all lesion types within one unified framework and achieves a sensitivity of 77.31\% at three false positives (FPs) per image and 81\% at five FPs per image. Because their algorithm identifies both the presence and type of lesion, we chose to anchor our work to their paper by using their dataset. Since the full dataset is over 255\,GB, we used a 60\,GB subset of the image data. We also preserved their original lesion bounding-box annotations to build our own lesion dataset and extracted non-overlapping regions to build a non-lesion dataset. Figure~\ref{fig:plot_extractions} illustrates the original green rectangles marking where the lesions lie in the CT slices alongside the red rectangles marking where we extracted our ``context'' (non-lesion) crops.
 
 \begin{figure}[H]
   \includegraphics[width=\textwidth]{figures/plot_extractions.png}
@@ -270,17 +270,17 @@ Our architecture sits directly at the intersection of three foundational lines o
 
 \subsection{Yan et al. (2018) vs. Our Baseline}
 
-\noindent\textbf{The Following} table demonstrates and comparse tasks, input format, and other things between Yan et al. (2018) and our baseline model. There are 4 dimensions we consider worth comparing between Yan et al. (2018) and our baseline model.  First is Data Source, while both use images from the DeepLesion dataset, Yan et al. (2018) processed 221.2 GB worth of images.  Our baseline model processed 60 GB worth of images from the same DeepLesion dataset.  Furthermore, the DeepLesion dataset contained bounding boxes for the lesions, which were used in Yan et al. (2018), we used the same exact bounding boxes in our model as well to select our lesion images. The main differentiating factors between Yan et al. (2018) and our base model are the Data Inputs, and what the models predict.  Our data imput is a subset of the DeepLesion data.  We used the bounding boxes to create our own lesion dataset, and then we created a non lesion dataset by selecting pixels outside of the bounding boxes.  We then normalized all of the images to the same exact size by 140 x 140 by padding the width and height of the images with Hounsfield unit = -1000.  Furthermore, because we had lesion CT scans, and non lesion CT scans, we then made the modification to change our task from a classification prediction model of lesion type to a classification prediction model of whether the image contains a legion or not.  
+\noindent Table~\ref{tab:metrics} summarizes the main differences between Yan et al.\ (2018) and our baseline model across four key dimensions. First is the data source: while both use images from the DeepLesion dataset, Yan et al.\ (2018) processed 221.2\,GB of images, whereas our baseline model processed 60\,GB from the same dataset. Second, both pipelines rely on the same official lesion bounding boxes provided in DeepLesion to locate lesion regions. The main differentiating factors between Yan et al.\ (2018) and our baseline model are the data inputs and prediction task. Our input is a processed subset of DeepLesion: we used the bounding boxes to extract our lesion dataset and sampled regions outside those boxes to create a non-lesion dataset, then standardized every crop to $140 \times 140$ by padding the width and height with $-1000$\,HU (air). Because our dataset consists of lesion and non-lesion CT crops, we modified the task from multi-class lesion detection and classification to binary classification of whether an image crop contains a lesion.
 
 \begin{table}[htbp]
   \centering
-  \caption{Yan et Al. (2018) vs. Our Baseline Model}
+  \caption{Yan et al.\ (2018) vs.\ Our Baseline Model.}
   \label{tab:metrics}
   \begin{tabular}{l c r}
     \toprule
-    Dimension & Yan et al. (2018) & Our baseline model \\
+    Dimension & Yan et al. (2018) & Our Baseline Model \\
     \midrule
-    Data Source & $221.2$ GB of the DeepLesion data & $60$ GB of DeepLesion data\\
+    Data Source & $221.2$\,GB of DeepLesion data & $60$\,GB of DeepLesion data \\
     Bounding Boxes & True & True \\
     Data Input & DeepLesion data & Processed DeepLesion data \\
     Predicts & Lesion Classification & Image Contains Lesion \\
@@ -288,7 +288,7 @@ Our architecture sits directly at the intersection of three foundational lines o
   \end{tabular}
 \end{table}
 
-\subsection{Discrepency Analysis: Why our Sensitivity Exceeds $\sim$81\%}
+\subsection{Discrepancy Analysis: Why Our Sensitivity Exceeds $\sim$81\%}
 
 \noindent\textbf{?} 
 
@@ -302,13 +302,13 @@ Our architecture sits directly at the intersection of three foundational lines o
 \section{Perturbation Study}
 
 \subsection{Controlled Perturbation Design}
-\noindent\textbf{Spatial Attention} We introduced spatial attention to our model into our model by adding across all 4 stages of the model. In contrast all other variables where held 100\% identical.  We seeded our random variables to be identical with SEED=42, and trained both models for exactly 10 epochs.  We then measured the same metrics as baseline.  Namely, train and validation loss, train and validation accuracy, precision and F1 scores, plus sensitivity and specificity.  
+\noindent\textbf{Spatial Attention.} We introduced spatial attention into our model by adding a \texttt{SpatialAttention} module across all four residual stages. All other variables were held 100\% identical: we locked random seeds with \texttt{SEED=42}, trained both models for exactly 10 epochs, and measured the same evaluation metrics as the baseline (training and validation loss, training and validation accuracy, precision, F1 score, sensitivity, and specificity).
 
-\subsection{NJIT Wulver Batch Execution \& Compute Set up}
+\subsection{NJIT Wulver Batch Execution \& Compute Setup}
 \noindent\textbf{?}
 
 \subsection{Spatial Attention Performance \& Learning Dynamics}
-\noindent\textbf{Figure \ref{fig:attention_curves}} Demonstrates how our spatial attention model performs over 10 epochs on the same metrics as our baseline model.  The training loss begins to converge towards a loss below 10\% by epoch 4, and experiences minimal change from Epoch 6 to Epoch 10. Furthermore, our validation loss unlike our training loss failed to improve as our number of epochs increased.  Unlike Loss, our validation accuracy did improve significant from the first epoch to the tenth.  Although, it began to converge to about 92\% at around epoch 6.  Our spatial attention model demonstrates high levels of overfitting the training data with 90\% train accuracy by epoch 2. 
+\noindent Figure~\ref{fig:attention_curves} demonstrates how our spatial attention model performs over 10 epochs across the same metrics as our baseline model. Training loss begins to converge below 0.10 by epoch 4 and shows minimal change from epoch 6 to epoch 10. Unlike training loss, however, validation loss failed to improve as the number of epochs increased. In contrast to loss, validation accuracy improved significantly from epoch 1 to epoch 10, leveling off around 92\% by epoch 6. Overall, the spatial attention model exhibits strong overfitting to the training data, reaching 90\% training accuracy by epoch 2.
 
 \begin{figure}[H]
   \centering
@@ -365,7 +365,14 @@ Our architecture sits directly at the intersection of three foundational lines o
 % SECTION E: ANALYSIS AND OUTLOOK (4 Points)
 % ==============================================================================
 \section{Analysis and Outlook}
-\noindent\textit{[TODO (RPT-4 / RPT-5): Deliver the evidence-based verdict on the claim, analyze where the model breaks (pretrained BatchNorm shock, checkpoint-selection metric sensitivity, lung/air context-sampling imbalance, overfitting, center-bias/size-filter scope), and discuss future clinical and modeling directions.]}
+\subsection{Verdict}
+\noindent Of the six metrics we evaluated on the held-out test set, the Spatial Attention model outperformed the baseline model in two areas: Sensitivity and ROC AUC. Accuracy, which measures overall correctness across both classes, was higher in the baseline model than in the spatial attention model by about 0.009 (0.911 vs.\ 0.902). In terms of precision, the baseline model also outperformed the spatial attention model by a larger margin than accuracy: as clearly demonstrated in Figure~\ref{fig:final_metrics}, baseline precision exceeds spatial attention by 0.023 (0.930 vs.\ 0.907).
+
+\subsection{Error Analysis}
+\noindent The main issue clearly demonstrated by our training plots is that both our baseline model and our spatial attention model overfit the training data to a large degree. In both models, training loss continues to decrease from epoch 1 to epoch 10, whereas validation loss does not decrease at the same rate or by a comparable amount. Furthermore, Figure~\ref{fig:plot_extractions} shows lesion bounding boxes of varying sizes alongside mismatched context windows around non-lesion regions across slices. Because we did not maximize the amount of surrounding tissue context uniformly across all images, the padding used to standardize every crop to $140 \times 140$ likely played a large role in this overfitting.
+
+\subsection{Conclusion}
+\noindent Overall, our controlled comparison between the ResNet-50 baseline and the 4-stage Spatial Attention ResNet-50 on extracted NIH DeepLesion crops shows that our original claim only partially held. Adding spatial attention improved test-set Sensitivity (0.930 vs.\ 0.919, catching 9 additional lesions) and threshold-independent ROC AUC (0.969 vs.\ 0.963), but it did not outperform the baseline on Accuracy (0.902 vs.\ 0.911), Precision (0.907 vs.\ 0.930), Specificity (0.861 vs.\ 0.900), or F1 score (0.918 vs.\ 0.924). As seen in Figure~\ref{fig:confusion_matrices}, that gain in recall came at the cost of 21 additional false positives (75 vs.\ 54), highlighting a direct clinical trade-off between catching more lesions and generating more false alarms. Looking ahead, the clearest next steps are to reduce the overfitting observed in both models through data augmentation and regularization, refine how context crops and padding are constructed so the models rely less on border artifacts, and explore threshold calibration and residual-gated attention before scaling back toward full-slice multi-class lesion detection.
 
 % ==============================================================================
 % REFERENCES
