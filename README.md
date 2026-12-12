@@ -1,3 +1,5 @@
+## Note: The main branch has all of our final documents and should be referenced for grading.
+
 # DS677 Medical Imaging Project
 
 ### Project Claim
